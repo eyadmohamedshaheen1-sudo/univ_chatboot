@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Course Recommender</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 40px;
+            background: #f4f6f9;
+            color: #333;
+        }
+        h1 {
+            color: #1a3c5e;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+        h3 {
+            color: #2c4a6b;
+            font-size: 1.3rem;
+            margin: 20px 0 10px;
+        }
+        .form-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .gpa-input {
+            margin-bottom: 20px;
+        }
+        .gpa-input label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c4a6b;
+        }
+        .gpa-input input {
+            padding: 10px;
+            width: 150px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .gpa-input input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        .course-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .course-card {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid #e0e4e8;
+            user-select: none;
+            font-size: 0.95rem;
+            color: #333;
+        }
+        .course-card:hover {
+            background: #e6f0fa;
+            border-color: #007bff;
+        }
+        .course-card.selected {
+            background: #007bff;
+            color: white;
+            border-color: #0056b3;
+        }
+        button {
+            padding: 12px 24px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #e0e4e8;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+        th {
+            background: #f1f3f5;
+            color: #2c4a6b;
+            font-weight: 600;
+        }
+        td {
+            background: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1>Course Recommendation System</h1>
+        <form id="recommendForm">
+            <div class="gpa-input">
+                <label for="gpa">Enter your GPA:</label>
+                <input type="number" step="0.01" name="gpa" id="gpa" required min="0" max="4">
+            </div>
+
+            <h3>Select the courses you have completed:</h3>
+            <div class="course-list">
+                {% for course in courses %}
+                <div class="course-card" data-course="{{ course }}">{{ course }}</div>
+                {% endfor %}
+            </div>
+
+            <button type="submit">Get Recommendations</button>
+        </form>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        // Toggle selection for course cards
+        document.querySelectorAll(".course-card").forEach(card => {
+            card.addEventListener("click", () => {
+                card.classList.toggle("selected");
+            });
+        });
+
+        // Form submission handling
+        document.getElementById("recommendForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const gpa = parseFloat(document.getElementById("gpa").value);
+            const completed = Array.from(document.querySelectorAll(".course-card.selected")).map(c => c.dataset.course);
+
+            const response = await fetch("/recommend", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({ gpa, completed })
+            });
+
+            const data = await response.json();
+            const resultDiv = document.getElementById("result");
+
+            let html = `
+                <h2>Recommended Courses</h2>
+                <p>GPA: ${data.gpa} | Max Hours: ${data.max_hours} | Total Selected: ${data.total_enrolled_hours}</p>
+                <table>
+                    <tr><th>Course Name</th><th>Weight</th><th>Hours</th></tr>
+                    ${data.recommended_courses.map(c => `
+                        <tr>
+                            <td>${c.name}</td>
+                            <td>${c.weight.toFixed(2)}</td>
+                            <td>${c.hours}</td>
+                        </tr>`).join("")}
+                </table>
+            `;
+            resultDiv.innerHTML = html;
+        });
+    </script>
+</body>
+</html>
